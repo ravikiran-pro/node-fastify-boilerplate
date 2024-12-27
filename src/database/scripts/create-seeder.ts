@@ -1,11 +1,7 @@
 import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
+import { DB_PATHS, createTemplate, generateTimestamp } from "../utils";
 
 async function createSeeder() {
-  const timestamp = new Date()
-    .toISOString()
-    .replace(/[^0-9]/g, "")
-    .slice(0, -3);
   const name = process.argv[2];
 
   if (!name) {
@@ -13,26 +9,12 @@ async function createSeeder() {
     process.exit(1);
   }
 
-  const seedersDir = join(__dirname, "../seeders");
-  const fileName = `${timestamp}_${name}.sql`;
-  const filePath = join(seedersDir, fileName);
-
-  const template = `-- Seeder: ${name}
--- Created at: ${new Date().toISOString()}
-
--- Write your SQL seed data here
-BEGIN;
-
--- Add your SQL statements here
-
-COMMIT;
-`;
+  const fileName = `${generateTimestamp()}_${name}.sql`;
+  const filePath = `${DB_PATHS.SEEDERS_DIR}/${fileName}`;
 
   try {
-    // Create seeders directory if it doesn't exist
-    await mkdir(seedersDir, { recursive: true });
-
-    await writeFile(filePath, template);
+    await mkdir(DB_PATHS.SEEDERS_DIR, { recursive: true });
+    await writeFile(filePath, createTemplate("seeder", name));
     console.log(`Created seeder file: ${fileName}`);
   } catch (error) {
     console.error("Error creating seeder file:", error);

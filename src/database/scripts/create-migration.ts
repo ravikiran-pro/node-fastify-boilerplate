@@ -1,11 +1,7 @@
 import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
+import { DB_PATHS, createTemplate, generateTimestamp } from "../utils";
 
 async function createMigration() {
-  const timestamp = new Date()
-    .toISOString()
-    .replace(/[^0-9]/g, "")
-    .slice(0, -3);
   const name = process.argv[2];
 
   if (!name) {
@@ -13,26 +9,12 @@ async function createMigration() {
     process.exit(1);
   }
 
-  const migrationsDir = join(__dirname, "../migrations");
-  const fileName = `${timestamp}_${name}.sql`;
-  const filePath = join(migrationsDir, fileName);
-
-  const template = `-- Migration: ${name}
--- Created at: ${new Date().toISOString()}
-
--- Write your SQL migration here
-BEGIN;
-
--- Add your SQL statements here
-
-COMMIT;
-`;
+  const fileName = `${generateTimestamp()}_${name}.sql`;
+  const filePath = `${DB_PATHS.MIGRATIONS_DIR}/${fileName}`;
 
   try {
-    // Create migrations directory if it doesn't exist
-    await mkdir(migrationsDir, { recursive: true });
-
-    await writeFile(filePath, template);
+    await mkdir(DB_PATHS.MIGRATIONS_DIR, { recursive: true });
+    await writeFile(filePath, createTemplate("migration", name));
     console.log(`Created migration file: ${fileName}`);
   } catch (error) {
     console.error("Error creating migration file:", error);
