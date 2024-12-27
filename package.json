@@ -1,14 +1,10 @@
 {
-	"name": "fastify-sequelize-ts",
+	"name": "fastify-ts",
 	"version": "1.0.0",
 	"description": "",
 	"main": "app.ts",
 	"directories": {
 		"test": "test"
-	},
-	"prisma": {
-		"schema": "./prisma/schema.prisma",
-		"seed": "ts-node prisma/seed.ts"
 	},
 	"scripts": {
 		"test": "npm run build:ts && tsc -p test/tsconfig.json && tap --ts \"test/**/*.test.ts\"",
@@ -17,7 +13,11 @@
 		"watch:ts": "tsc -w",
 		"dev": "npm run build:ts && concurrently -k -p \"[{name}]\" -n \"TypeScript,App\" -c \"yellow.bold,cyan.bold\" \"npm:watch:ts\" \"npm:dev:start\"",
 		"dev:start": "fastify start  -a  --ignore-watch=.ts$ -w -l info -P dist/app.js",
-		"prepare": "husky install"
+		"prepare": "husky install",
+		"migrate": "ts-node src/database/scripts/migrate.ts",
+		"migrate:create": "ts-node src/database/scripts/create-migration.ts",
+		"seed": "ts-node src/database/scripts/seed.ts",
+		"seed:create": "ts-node src/database/scripts/create-seeder.ts"
 	},
 	"keywords": [
 		"fastify",
