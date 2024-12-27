@@ -6,6 +6,7 @@ interface DatabaseConfig {
   database: string;
   host: string;
   port: number;
+  dialect: "postgres";
   pool?: {
     max: number;
     min: number;
@@ -13,12 +14,11 @@ interface DatabaseConfig {
   };
 }
 
-export const getDatabaseConfig = (type: string = "user"): DatabaseConfig => {
-  // Different environment variables for different user types
+export const getDatabaseConfig = (): DatabaseConfig => {
   const {
-    [`DB_${type.toUpperCase()}_USERNAME`]: username = process.env.DB_USERNAME,
-    [`DB_${type.toUpperCase()}_PASSWORD`]: password = process.env.DB_PASSWORD,
-    [`DB_${type.toUpperCase()}_NAME`]: database = process.env.DB_NAME,
+    DB_USERNAME,
+    DB_PASSWORD,
+    DB_NAME,
     DB_HOST,
     DB_PORT,
     DB_POOL_MAX = "5",
@@ -26,16 +26,17 @@ export const getDatabaseConfig = (type: string = "user"): DatabaseConfig => {
     DB_POOL_IDLE = "10000",
   } = process.env;
 
-  if (!username || !password || !database || !DB_HOST || !DB_PORT) {
-    throw new Error(`Missing required database configuration for ${type}`);
+  if (!DB_USERNAME || !DB_PASSWORD || !DB_NAME || !DB_HOST || !DB_PORT) {
+    throw new Error("Missing required database configuration");
   }
 
   return {
-    username,
-    password,
-    database,
+    username: DB_USERNAME,
+    password: DB_PASSWORD,
+    database: DB_NAME,
     host: DB_HOST,
     port: parseInt(DB_PORT, 10),
+    dialect: "postgres",
     pool: {
       max: parseInt(DB_POOL_MAX, 10),
       min: parseInt(DB_POOL_MIN, 10),
