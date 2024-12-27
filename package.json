@@ -16,16 +16,11 @@
 		"build:ts": "rm -rf dist && tsc",
 		"watch:ts": "tsc -w",
 		"dev": "npm run build:ts && concurrently -k -p \"[{name}]\" -n \"TypeScript,App\" -c \"yellow.bold,cyan.bold\" \"npm:watch:ts\" \"npm:dev:start\"",
-		"dev:start": "fastify start  -a '0.0.0.0' --ignore-watch=.ts$ -w -l info -P dist/app.js",
-		"prepare": "husky install",
-		"model": "npx ts-node ./src/scripts/auto.ts",
-		"migrate": "npx prisma migrate deploy",
-		"seed": "npx prisma db seed",
-		"migrate:create": "npx prisma migrate dev --create-only"
+		"dev:start": "fastify start  -a  --ignore-watch=.ts$ -w -l info -P dist/app.js",
+		"prepare": "husky install"
 	},
 	"keywords": [
 		"fastify",
-		"sequelize",
 		"typescript"
 	],
 	"author": "ray",
@@ -41,12 +36,12 @@
 		"@fastify/swagger-ui": "^1.4.0",
 		"fastify": "^4.0.0",
 		"fastify-plugin": "^4.0.0",
-		"pg": "^8.9.0",
-		"sequelize": "^6.29.0"
+		"pg": "^8.9.0"
 	},
 	"devDependencies": {
 		"@types/dotenv": "^8.2.0",
 		"@types/node": "^18.0.0",
+		"@types/pg": "^8.11.10",
 		"@types/tap": "^15.0.5",
 		"concurrently": "^7.0.0",
 		"dotenv": "^16.0.3",
@@ -54,7 +49,6 @@
 		"fastify-tsconfig": "^1.0.1",
 		"husky": "^8.0.0",
 		"pretty-quick": "^3.1.3",
-		"sequelize-auto": "^0.8.8",
 		"tap": "^16.1.0",
 		"ts-node": "^10.4.0",
 		"typescript": "^4.5.4"

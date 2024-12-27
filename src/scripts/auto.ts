@@ -1,50 +1,38 @@
-import { Sequelize } from "sequelize";
-import { AutoOptions, SequelizeAuto } from "sequelize-auto";
 import { config } from "dotenv";
+import { Pool } from "pg";
+
 config({ path: ".env" });
-const { DB_NAME, DB_USERNAME, DB_PASSWORD, DB_HOST, DB_PORT, DB_DIALECT }: any =
+
+const { DB_NAME, DB_USERNAME, DB_PASSWORD, DB_HOST, DB_PORT }: any =
   process.env;
 
 async function main() {
-  const sequelize = new Sequelize(DB_NAME, DB_USERNAME, DB_PASSWORD, {
-    logging: false,
+  // Create a PostgreSQL connection pool
+  const pool = new Pool({
+    user: DB_USERNAME,
     host: DB_HOST,
-    dialect: DB_DIALECT,
+    database: DB_NAME,
+    password: DB_PASSWORD,
     port: DB_PORT,
   });
-  sequelize
-    .authenticate()
-    .then(() => {
-      console.log("Database connection has been established successfully.");
-    })
-    .catch((err) => {
-      console.error("Unable to connect to the database:", err);
-    });
 
-  const autoOptions: AutoOptions = {
-    database: DB_NAME,
-    username: DB_USERNAME,
-    password: DB_PASSWORD,
-    host: DB_HOST,
-    port: DB_PORT,
-    dialect: DB_DIALECT,
-    directory: "./src/models",
-    additional: {
-      timestamps: false,
-    },
-    noAlias: false,
-    singularize: true,
-    useDefine: false,
-    lang: "ts",
-    skipTables: ["_prisma_migrations", "knex_migration"],
-  };
-  const auto = new SequelizeAuto(
-    DB_NAME,
-    DB_USERNAME,
-    DB_PASSWORD,
-    autoOptions
-  );
-  await auto.run();
+  // Test the connection
+  try {
+    const client = await pool.connect();
+    console.log("Database connection has been established successfully.");
+
+    // Example query - SELECT * FROM your_table
+    const res = await client.query("SELECT * FROM your_table");
+    console.log("Query results:", res.rows);
+
+    // Release the client back to the pool
+    client.release();
+  } catch (err) {
+    console.error("Unable to connect to the database:", err);
+  }
+
+  // Close the pool after queries are done
+  await pool.end();
 }
 
 main();
