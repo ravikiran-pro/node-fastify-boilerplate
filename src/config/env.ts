@@ -1,22 +1,35 @@
 import { config } from "dotenv";
-config({ path: ".env" });
 
-const {
-  DB_NAME,
-  DB_USERNAME,
-  DB_PASSWORD,
-  DB_HOST,
-  DB_PORT,
-  DB_DIALECT,
-  NODE_ENV,
-}: any = process.env;
+config();
 
-export default {
-  DB_NAME,
-  DB_USERNAME,
-  DB_PASSWORD,
-  DB_HOST,
-  DB_PORT,
-  DB_DIALECT,
-  NODE_ENV,
+export const env = {
+  // Application
+  NODE_ENV: process.env.NODE_ENV || "development",
+  PORT: parseInt(process.env.PORT || "3000", 10),
+  HOST: process.env.HOST || "localhost",
+
+  // Database
+  DATABASE_URL: process.env.DATABASE_URL || "postgresql://username:password@localhost:5432/fastify_boilerplate?schema=public",
+
+  // JWT
+  JWT_SECRET: process.env.JWT_SECRET || "your-super-secret-jwt-key-here",
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "7d",
+
+  // gRPC
+  GRPC_PORT: parseInt(process.env.GRPC_PORT || "50051", 10),
+
+  // Logging
+  LOG_LEVEL: process.env.LOG_LEVEL || "info",
+
+  // CORS
+  CORS_ORIGIN: process.env.CORS_ORIGIN || "*",
+
+  // Rate Limiting
+  RATE_LIMIT_MAX: parseInt(process.env.RATE_LIMIT_MAX || "100", 10),
+  RATE_LIMIT_WINDOW_MS: parseInt(process.env.RATE_LIMIT_WINDOW_MS || "900000", 10),
+
+  // Swagger
+  SWAGGER_TITLE: process.env.SWAGGER_TITLE || "Fastify TypeScript Boilerplate API",
+  SWAGGER_DESCRIPTION: process.env.SWAGGER_DESCRIPTION || "A modern Fastify + TypeScript + gRPC ready boilerplate",
+  SWAGGER_VERSION: process.env.SWAGGER_VERSION || "1.0.0",
 };

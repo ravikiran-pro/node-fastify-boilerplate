@@ -9,15 +9,18 @@
 	"scripts": {
 		"test": "npm run build:ts && tsc -p test/tsconfig.json && tap --ts \"test/**/*.test.ts\"",
 		"start": "npm run build:ts && fastify start -a '0.0.0.0' -l info dist/app.js",
-		"build:ts": "rm -rf dist && tsc",
+		"postbuild:ts": "mkdir -p dist/grpc/proto && cp src/grpc/proto/user.proto dist/grpc/proto/user.proto",
+		"build:ts": "rm -rf dist && tsc && npm run postbuild:ts",
 		"watch:ts": "tsc -w",
 		"dev": "npm run build:ts && concurrently -k -p \"[{name}]\" -n \"TypeScript,App\" -c \"yellow.bold,cyan.bold\" \"npm:watch:ts\" \"npm:dev:start\"",
-		"dev:start": "fastify start  -a  --ignore-watch=.ts$ -w -l info -P dist/app.js",
+		"dev:start": "node dist/app.js",
 		"prepare": "husky install",
-		"migrate": "ts-node src/database/scripts/migrate.ts",
-		"migrate:create": "ts-node src/database/scripts/create-migration.ts",
-		"seed": "ts-node src/database/scripts/seed.ts",
-		"seed:create": "ts-node src/database/scripts/create-seeder.ts"
+		"prisma:generate": "prisma generate",
+		"prisma:migrate": "prisma migrate dev",
+		"prisma:studio": "prisma studio",
+		"prisma:seed": "prisma db seed",
+		"db:setup": "npm run prisma:generate && npm run prisma:migrate",
+		"grpc:test": "node dist/grpc/client.js"
 	},
 	"keywords": [
 		"fastify",
@@ -32,11 +35,15 @@
 		"@fastify/multipart": "^7.4.1",
 		"@fastify/rate-limit": "^8.0.0",
 		"@fastify/sensible": "^5.0.0",
-		"@fastify/swagger": "^8.3.1",
-		"@fastify/swagger-ui": "^1.4.0",
+		"@fastify/swagger": "^8.0.0",
+		"@fastify/swagger-ui": "^1.0.0",
+		"@grpc/grpc-js": "^1.9.0",
+		"@grpc/proto-loader": "^0.7.5",
+		"@prisma/client": "^6.12.0",
 		"fastify": "^4.0.0",
 		"fastify-plugin": "^4.0.0",
-		"pg": "^8.9.0"
+		"pg": "^8.9.0",
+		"prisma": "^6.12.0"
 	},
 	"devDependencies": {
 		"@types/dotenv": "^8.2.0",

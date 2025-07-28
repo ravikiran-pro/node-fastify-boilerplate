@@ -21,4 +21,4 @@ const routes = (fastify: FastifyInstance, _: any, done: any) => {
   done();
 };
 
-export default routes;
+export default routes; 

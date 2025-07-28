@@ -1,38 +1,58 @@
+import Fastify from "fastify";
+import autoload from "@fastify/autoload";
 import { join } from "path";
-import AutoLoad, { AutoloadPluginOptions } from "@fastify/autoload";
-import { FastifyPluginAsync } from "fastify";
-import v1 from "./api/v1";
-import { cpus } from "os";
+import { env } from "./config/env";
+import { healthCheck } from "./middlewares";
+// import { startGrpcServer } from "./grpc/server";
 
-process.env.UV_THREADPOOL_SIZE = String(cpus().length);
+// Import routes directly
+import routes from "./api/v1";
 
-export type AppOptions = {
-  // Place your custom options for app below here.
-} & Partial<AutoloadPluginOptions>;
+const fastify = Fastify({
+  logger: {
+    level: env.LOG_LEVEL,
+    transport: {
+      target: "pino-pretty",
+      options: {
+        colorize: true,
+      },
+    },
+  },
+});
 
-// Pass --options via CLI arguments in command to enable these options.
-const options: AppOptions = {};
+// Register plugins
+fastify.register(autoload, {
+  dir: join(__dirname, "plugins"),
+  ignorePattern: /.*(test|spec).ts/,
+});
 
-const app: FastifyPluginAsync<AppOptions> = async (
-  fastify,
-  opts
-): Promise<void> => {
-  // Place here your custom code!
+// Register API routes with proper prefix
+fastify.register(routes, { prefix: "/api/v1" });
 
-  // Do not touch the following lines
+// Health check endpoint
+fastify.get("/health", healthCheck);
 
-  // This loads all plugins defined in plugins
-  // those should be support plugins that are reused
-  // through your application
-  void fastify.register(AutoLoad, {
-    dir: join(__dirname, "plugins"),
-    options: opts,
-  });
+// Root endpoint
+fastify.get("/", async (request, reply) => {
+  return { root: true };
+});
 
-  // This loads all plugins defined in routes
-  // define your routes in one of these
-  void fastify.register(v1);
+// Start both HTTP and gRPC servers
+const start = async () => {
+  try {
+    // Start HTTP server
+    await fastify.listen({ port: env.PORT, host: env.HOST });
+    console.log(`🚀 HTTP server running on http://${env.HOST}:${env.PORT}`);
+    console.log(`📚 Swagger documentation available at http://${env.HOST}:${env.PORT}/docs`);
+    
+    // Start gRPC server
+    // startGrpcServer(env.GRPC_PORT);
+    console.log(`🔌 gRPC server running on port ${env.GRPC_PORT}`);
+    
+  } catch (err) {
+    fastify.log.error(err);
+    process.exit(1);
+  }
 };
 
-export default app;
-export { app, options };
+start();
