@@ -32,4 +32,10 @@ export const env = {
   SWAGGER_TITLE: process.env.SWAGGER_TITLE || "Fastify TypeScript Boilerplate API",
   SWAGGER_DESCRIPTION: process.env.SWAGGER_DESCRIPTION || "A modern Fastify + TypeScript + gRPC ready boilerplate",
   SWAGGER_VERSION: process.env.SWAGGER_VERSION || "1.0.0",
+
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+  GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
+  MICROSOFT_CLIENT_ID: process.env.MICROSOFT_CLIENT_ID || '',
+  MICROSOFT_CLIENT_SECRET: process.env.MICROSOFT_CLIENT_SECRET || '',
+  OAUTH_CALLBACK_BASE_URL: process.env.OAUTH_CALLBACK_BASE_URL || 'http://localhost:3000',
 };

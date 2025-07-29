@@ -22,9 +22,9 @@ const fastify = Fastify({
 
 // Register plugins
 fastify.register(autoload, {
-  dir: join(__dirname, "plugins"),
+    dir: join(__dirname, "plugins"),
   ignorePattern: /.*(test|spec).ts/,
-});
+  });
 
 // Register API routes with proper prefix
 fastify.register(routes, { prefix: "/api/v1" });

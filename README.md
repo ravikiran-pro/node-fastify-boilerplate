@@ -423,3 +423,53 @@ This boilerplate is now **fully functional** with:
 - ✅ Testing setup
 
 **Ready for development and production deployment!** 🚀
+
+## 🔑 Google & Microsoft OAuth2 Authentication
+
+This boilerplate supports Google and Microsoft OAuth2 login out of the box.
+
+### 1. Environment Variables
+Add these to your `.env`:
+
+```
+GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-client-secret
+
+MICROSOFT_CLIENT_ID=your-microsoft-client-id
+MICROSOFT_CLIENT_SECRET=your-microsoft-client-secret
+
+OAUTH_CALLBACK_BASE_URL=http://localhost:3000
+```
+
+### 2. Provider Setup
+
+#### Google
+- Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+- Create or edit an OAuth 2.0 Client ID
+- Add this as an authorized redirect URI:
+  - `http://localhost:3000/auth/google/callback`
+
+#### Microsoft
+- Go to [Azure Portal - App registrations](https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)
+- Register a new app or edit your app
+- Add this as a redirect URI:
+  - `http://localhost:3000/auth/microsoft/callback`
+
+### 3. Testing the OAuth2 Flows
+
+- Start your server:
+  ```bash
+  npm run dev
+  ```
+- Open in your browser:
+  - [http://localhost:3000/auth/google](http://localhost:3000/auth/google)
+  - [http://localhost:3000/auth/microsoft](http://localhost:3000/auth/microsoft)
+- You will be redirected to the provider, then back to your app, and see a JSON response with the token.
+
+#### ⚡️ For Public URLs (Cloudflare Tunnel, ngrok, etc.)
+- Set `OAUTH_CALLBACK_BASE_URL` to your public URL (e.g., `https://your-tunnel-url`)
+- Update the provider redirect URIs to use the public URL (e.g., `https://your-tunnel-url/auth/google/callback`)
+
+### 4. Troubleshooting
+- If you get a redirect URI mismatch, double-check the full URL in both your provider’s console and your `.env`.
+- If you see a 404, make sure your server is running and the tunnel is active.
