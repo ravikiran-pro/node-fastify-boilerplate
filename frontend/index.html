@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fastify API - OAuth + MFA Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 48px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .header {
+            margin-bottom: 32px;
+        }
+
+        .logo {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .auth-section {
+            margin-bottom: 32px;
+        }
+
+        .auth-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .auth-btn {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-decoration: none;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        .google-btn {
+            background: #4285f4;
+        }
+
+        .google-btn:hover {
+            background: #3367d6;
+        }
+
+        .microsoft-btn {
+            background: #00a1f1;
+        }
+
+        .microsoft-btn:hover {
+            background: #0078d4;
+        }
+
+        .status {
+            margin: 24px 0;
+            padding: 16px;
+            border-radius: 12px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+        }
+
+        .user-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 24px 0;
+            display: none;
+        }
+
+        .user-card h3 {
+            color: #1e293b;
+            margin-bottom: 16px;
+            font-size: 20px;
+        }
+
+        .user-info {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .user-info p {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .user-info p:last-child {
+            border-bottom: none;
+        }
+
+        .user-info strong {
+            color: #475569;
+        }
+
+        .mfa-section {
+            display: none;
+            margin-top: 24px;
+        }
+
+        .mfa-section h3 {
+            color: #1e293b;
+            margin-bottom: 16px;
+            font-size: 20px;
+        }
+
+        .qr-container {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 24px;
+            margin: 20px 0;
+            display: inline-block;
+        }
+
+        .qr-container img {
+            max-width: 200px;
+            height: auto;
+        }
+
+        .backup-codes {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .backup-codes h4 {
+            color: #92400e;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .backup-codes ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .backup-codes li {
+            font-family: 'Monaco', 'Menlo', monospace;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #fbbf24;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            font-family: inherit;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin: 4px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+            transform: translateY(-1px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-outline:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .loading {
+            display: none;
+            margin: 24px 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .debug-panel {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 24px 0;
+            display: none;
+            text-align: left;
+        }
+
+        .debug-panel h4 {
+            color: #374151;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .debug-panel p {
+            margin: 8px 0;
+            font-size: 14px;
+            color: #6b7280;
+        }
+
+        .debug-panel code {
+            background: #f3f4f6;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            white-space: pre-wrap;
+            max-width: 100%;
+            overflow-wrap: break-word;
+        }
+
+        .oauth-callback-notice {
+            background: #dbeafe;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 24px 0;
+            display: none;
+        }
+
+        .oauth-callback-notice h4 {
+            color: #1e40af;
+            margin-bottom: 12px;
+            font-size: 16px;
+        }
+
+        .oauth-callback-notice p {
+            color: #1e40af;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 32px 24px;
+                margin: 16px;
+            }
+            
+            .title {
+                font-size: 24px;
+            }
+            
+            .auth-btn {
+                padding: 14px 20px;
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+        <div class="logo">🔐</div>
+            <h1 class="title">Fastify API Demo</h1>
+            <p class="subtitle">OAuth Authentication with Multi-Factor Security</p>
+        </div>
+
+        <!-- Authentication Section -->
+        <div class="auth-section" id="auth-section">
+            <div class="auth-buttons">
+                <a href="" id="google-oauth-btn" class="auth-btn google-btn">
+                    <span>🔍</span>
+                    Continue with Google
+                </a>
+                <a href="" id="microsoft-oauth-btn" class="auth-btn microsoft-btn">
+                    <span>🪟</span>
+                    Continue with Microsoft
+                </a>
+            </div>
+            </div>
+            
+        <!-- OAuth Callback Notice -->
+        <div class="oauth-callback-notice" id="oauth-callback-notice">
+            <h4>🔄 Authentication in Progress</h4>
+            <p>You've been redirected from OAuth authentication. Click below to complete the process:</p>
+            <button class="btn btn-primary" onclick="processOAuthCallback()">Complete Authentication</button>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing authentication...</p>
+        </div>
+
+        <!-- Status Messages -->
+        <div class="status" id="status"></div>
+
+        <!-- User Information Card -->
+        <div class="user-card" id="user-card">
+            <h3>✅ Authentication Successful</h3>
+            <div class="user-info">
+            <p><strong>Name:</strong> <span id="user-name"></span></p>
+            <p><strong>Email:</strong> <span id="user-email"></span></p>
+            <p><strong>Provider:</strong> <span id="user-provider"></span></p>
+            <p><strong>User ID:</strong> <span id="user-id"></span></p>
+            </div>
+            
+            <div class="mfa-section" id="mfa-actions">
+                <h3>🔒 Multi-Factor Authentication</h3>
+                <p style="color: #6b7280; margin-bottom: 20px;">Enhance your account security by setting up MFA</p>
+                <button class="btn btn-primary" onclick="setupMFA()">Setup MFA</button>
+                <button class="btn btn-outline" onclick="skipMFA()">Skip for now</button>
+            </div>
+        </div>
+
+        <!-- MFA Setup Section -->
+        <div class="mfa-section" id="mfa-setup-section">
+            <h3>🔒 Setup Multi-Factor Authentication</h3>
+            <p style="color: #6b7280; margin-bottom: 20px;">Scan the QR code with your authenticator app</p>
+            
+            <div class="qr-container" id="qr-container">
+                <img id="qr-image" src="" alt="QR Code">
+            </div>
+
+            <div class="backup-codes" id="backup-codes">
+                <h4>📋 Backup Codes</h4>
+                <p style="color: #92400e; margin-bottom: 12px; font-size: 14px;">Save these codes securely. Use them if you lose your authenticator device.</p>
+                <ul id="backup-codes-list"></ul>
+            </div>
+
+            <div class="form-group">
+                <label for="mfa-token">Enter 6-digit code from your authenticator app:</label>
+                <input type="text" id="mfa-token" placeholder="123456" maxlength="6" pattern="[0-9]{6}">
+            </div>
+
+            <button class="btn btn-primary" onclick="verifyMFA()">Verify & Complete Setup</button>
+            <button class="btn btn-outline" onclick="skipMFASetup()">Skip MFA Setup</button>
+        </div>
+
+        <!-- MFA Verification Section -->
+        <div class="mfa-section" id="mfa-verify-section">
+            <h3>🔐 MFA Verification Required</h3>
+            <p style="color: #6b7280; margin-bottom: 20px;">Enter the 6-digit code from your authenticator app</p>
+            
+            <div class="form-group">
+                <label for="verify-token">6-digit code:</label>
+                <input type="text" id="verify-token" placeholder="123456" maxlength="6" pattern="[0-9]{6}">
+            </div>
+
+            <button class="btn btn-primary" onclick="verifyMFALogin()">Verify & Login</button>
+            <button class="btn btn-secondary" onclick="useBackupCode()">Use Backup Code</button>
+        </div>
+
+        <!-- Debug Panel -->
+        <div class="debug-panel" id="debug-panel">
+            <h4>🔧 Debug Information</h4>
+            <p><strong>Current URL:</strong> <code id="debug-url"></code></p>
+            <p><strong>URL Parameters:</strong> <code id="debug-params"></code></p>
+            <p><strong>Full Data:</strong> <code id="debug-full-data" style="display: none;"></code></p>
+            <button class="btn btn-secondary" onclick="manualProcessOAuth()">Manual Process</button>
+            <button class="btn btn-outline" onclick="toggleFullDebug()">Show Full Data</button>
+            <button class="btn btn-outline" onclick="clearDebug()">Clear Debug</button>
+        </div>
+    </div>
+
+    <script src="/config.js"></script>
+    <script>
+        let currentUserId = null;
+        let currentUser = null;
+
+        // Set up OAuth button URLs from configuration
+        function setupOAuthButtons() {
+            if (window.APP_CONFIG) {
+                document.getElementById('google-oauth-btn').href = window.APP_CONFIG.GOOGLE_OAUTH_URL;
+                document.getElementById('microsoft-oauth-btn').href = window.APP_CONFIG.MICROSOFT_OAUTH_URL;
+            }
+        }
+
+        // Check for OAuth callback on page load
+        window.onload = function() {
+            console.log('Page loaded, checking for OAuth callback...');
+            setupOAuthButtons();
+            const urlParams = new URLSearchParams(window.location.search);
+            const data = urlParams.get('data');
+            
+            console.log('URL params:', { data: data ? 'present' : 'missing' });
+            
+            // Show debug information
+            showDebugInfo();
+            
+            if (data) {
+                console.log('OAuth callback data detected, processing...');
+                processOAuthData(data);
+            } else {
+                console.log('No OAuth callback detected, showing login page');
+            }
+        };
+
+        function showDebugInfo() {
+            const debugPanel = document.getElementById('debug-panel');
+            const debugUrl = document.getElementById('debug-url');
+            const debugParams = document.getElementById('debug-params');
+            
+            debugPanel.style.display = 'block';
+            debugUrl.textContent = window.location.href;
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const params = {};
+            for (const [key, value] of urlParams.entries()) {
+                params[key] = value;
+            }
+            
+            // Truncate long data for better display
+            let paramsText = JSON.stringify(params, null, 2);
+            if (paramsText.length > 500) {
+                paramsText = paramsText.substring(0, 500) + '... (truncated)';
+            }
+            debugParams.textContent = paramsText;
+        }
+
+        function clearDebug() {
+            document.getElementById('debug-panel').style.display = 'none';
+        }
+
+        function toggleFullDebug() {
+            const fullDataElement = document.getElementById('debug-full-data');
+            const toggleButton = event.target;
+            
+            if (fullDataElement.style.display === 'none') {
+                const urlParams = new URLSearchParams(window.location.search);
+                const params = {};
+                for (const [key, value] of urlParams.entries()) {
+                    params[key] = value;
+                }
+                fullDataElement.textContent = JSON.stringify(params, null, 2);
+                fullDataElement.style.display = 'block';
+                toggleButton.textContent = 'Hide Full Data';
+            } else {
+                fullDataElement.style.display = 'none';
+                toggleButton.textContent = 'Show Full Data';
+            }
+        }
+
+        function manualProcessOAuth() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const data = urlParams.get('data');
+            
+            if (data) {
+                console.log('Manually processing OAuth data...');
+                processOAuthData(data);
+            } else {
+                showStatus('No OAuth data detected. Please complete OAuth authentication first.', 'error');
+            }
+        }
+
+        function processOAuthData(dataParam) {
+            try {
+                const data = JSON.parse(decodeURIComponent(dataParam));
+                console.log('OAuth data:', data);
+
+                if (data.success) {
+                    currentUser = data.user;
+                    currentUserId = data.user.id;
+                    
+                    console.log('OAuth successful, user:', currentUser);
+                    showUserInfo(data.user);
+                    showStatus('Authentication successful!', 'success');
+
+                    // Clear the URL parameters
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                } else {
+                    console.error('OAuth failed:', data.error);
+                    showStatus('Authentication failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error processing OAuth data:', error);
+                showStatus('Error processing authentication data: ' + error.message, 'error');
+            }
+        }
+
+        async function processOAuthCallback() {
+            showLoading(true);
+            showStatus('Processing OAuth callback...', 'info');
+            console.log('Processing OAuth callback...');
+
+            try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const data = urlParams.get('data');
+                
+                if (data) {
+                    processOAuthData(data);
+                } else {
+                    throw new Error('No OAuth data found');
+                }
+            } catch (error) {
+                console.error('Error processing OAuth callback:', error);
+                showStatus('Error processing authentication: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function setupMFA() {
+            showLoading(true);
+            showStatus('Setting up MFA...', 'info');
+
+            try {
+                const response = await fetch(window.APP_CONFIG.MFA_SETUP_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userId: currentUserId,
+                        email: currentUser.email
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Hide the MFA actions and show the setup section
+                    document.getElementById('mfa-actions').style.display = 'none';
+                    document.getElementById('mfa-setup-section').style.display = 'block';
+                    
+                    // Display QR code
+                    document.getElementById('qr-image').src = data.data.qrCode;
+                    
+                    // Display backup codes
+                    const backupCodesList = document.getElementById('backup-codes-list');
+                    backupCodesList.innerHTML = '';
+                    data.data.backupCodes.forEach(code => {
+                        const li = document.createElement('li');
+                        li.textContent = code;
+                        backupCodesList.appendChild(li);
+                    });
+
+                    showStatus('MFA setup completed. Please scan the QR code and verify with a token.', 'success');
+                } else {
+                    showStatus('MFA setup failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error setting up MFA:', error);
+                showStatus('Error setting up MFA: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function verifyMFA() {
+            const token = document.getElementById('mfa-token').value;
+            if (!token || token.length !== 6) {
+                showStatus('Please enter a valid 6-digit code', 'error');
+                return;
+            }
+
+            showLoading(true);
+            showStatus('Verifying MFA token...', 'info');
+
+            try {
+                const response = await fetch(window.APP_CONFIG.MFA_VERIFY_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userId: currentUserId,
+                        token: token
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('MFA verification successful! Authentication complete.', 'success');
+                    setTimeout(() => {
+                        alert('🎉 Authentication complete! Welcome, ' + currentUser.name + '!');
+                        resetToLogin();
+                    }, 2000);
+                } else {
+                    showStatus('MFA verification failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error verifying MFA:', error);
+                showStatus('Error verifying MFA: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        async function verifyMFALogin() {
+            const token = document.getElementById('verify-token').value;
+            if (!token || token.length !== 6) {
+                showStatus('Please enter a valid 6-digit code', 'error');
+                return;
+            }
+
+            showLoading(true);
+            showStatus('Verifying MFA token...', 'info');
+
+            try {
+                const response = await fetch(window.APP_CONFIG.MFA_VERIFY_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userId: currentUserId,
+                        token: token
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('MFA verification successful! Login complete.', 'success');
+                    setTimeout(() => {
+                        alert('🎉 Login complete! Welcome back, ' + currentUser.name + '!');
+                        resetToLogin();
+                    }, 2000);
+                } else {
+                    showStatus('MFA verification failed: ' + data.error, 'error');
+                }
+            } catch (error) {
+                console.error('Error verifying MFA:', error);
+                showStatus('Error verifying MFA: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function useBackupCode() {
+            const backupCode = prompt('Enter your backup code:');
+            if (backupCode) {
+                document.getElementById('verify-token').value = backupCode;
+                verifyMFALogin();
+            }
+        }
+
+        function skipMFA() {
+            if (confirm('Are you sure you want to skip MFA? This is not recommended for security.')) {
+                showStatus('MFA skipped. Authentication complete.', 'info');
+                setTimeout(() => {
+                    alert('⚠️ MFA skipped. Welcome, ' + currentUser.name + '!');
+                    resetToLogin();
+                }, 2000);
+            }
+        }
+
+        function skipMFASetup() {
+            if (confirm('Are you sure you want to skip MFA setup? You can always set it up later.')) {
+                showStatus('MFA setup skipped. Welcome, ' + currentUser.name + '!', 'info');
+                setTimeout(() => {
+                    alert('🎉 Welcome, ' + currentUser.name + '! You can set up MFA later for enhanced security.');
+                    resetToLogin();
+                }, 2000);
+            }
+        }
+
+        function showUserInfo(user) {
+            document.getElementById('user-name').textContent = user.name;
+            document.getElementById('user-email').textContent = user.email;
+            document.getElementById('user-provider').textContent = user.provider;
+            document.getElementById('user-id').textContent = user.id;
+            document.getElementById('user-card').style.display = 'block';
+            
+            // Show MFA actions section
+            document.getElementById('mfa-actions').style.display = 'block';
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.style.display = 'block';
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function resetToLogin() {
+            document.getElementById('auth-section').style.display = 'block';
+            document.getElementById('mfa-setup-section').style.display = 'none';
+            document.getElementById('mfa-verify-section').style.display = 'none';
+            document.getElementById('user-card').style.display = 'none';
+            document.getElementById('status').style.display = 'none';
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('oauth-callback-notice').style.display = 'none';
+            
+            // Clear form fields
+            document.getElementById('mfa-token').value = '';
+            document.getElementById('verify-token').value = '';
+            
+            // Reset variables
+            currentUserId = null;
+            currentUser = null;
+            
+            // Clear URL parameters
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,22 @@
+{
+  "name": "oauth-mfa-frontend",
+  "version": "1.0.0",
+  "description": "Frontend demo for OAuth + MFA authentication",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.1",
+    "express": "^4.18.2"
+  },
+  "keywords": [
+    "oauth",
+    "mfa",
+    "authentication",
+    "demo"
+  ],
+  "author": "Your Name",
+  "license": "MIT"
+}
